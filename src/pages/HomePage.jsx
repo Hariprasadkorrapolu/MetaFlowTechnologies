@@ -1,643 +1,606 @@
-// HomePage.jsx - Metaflow Technologies Flagship Portal
-import React, { useState } from "react";
-import { 
-  Sparkles, ArrowRight, ShieldCheck, Code2, Cloud, BrainCircuit, 
-  Layers, Palette, TrendingUp, CheckCircle, Award, Globe, Users, 
-  ChevronRight, ExternalLink, MapPin, Phone, Mail, Clock, Plus, Minus,
-  Server, Cpu, Database, Laptop, Lock, ArrowUpRight
-} from "lucide-react";
-import HeroCanvas from "../components/HeroCanvas";
-import { 
-  companyOverview, journeyTimeline, 
-  techEcosystem, industriesList, whyChooseMft, 
-  latestInsights, homepageFaqs 
-} from "../data/companyData";
-import { serviceCategories } from "../data/servicesData";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Code2,
+  Globe,
+  Layers,
+  BrainCircuit,
+  BarChart3,
+  Sparkles,
+  ShieldCheck,
+  Lock,
+  Smartphone,
+  GraduationCap,
+  Award,
+  Laptop,
+  Users,
+  Rocket,
+  Send,
+  MailCheck,
+  Share2,
+} from 'lucide-react'
+import { SITE_CONFIG } from '../config/site'
+import { INTERNSHIPS, HOW_IT_WORKS_STEPS } from '../data/content'
+import { FlowSparkle, HeroFlowBackdrop } from '../components/BrandPattern'
 
-export default function HomePage({ navigate, onOpenEnquiry }) {
-  const [activeTechTab, setActiveTechTab] = useState("Frontend");
-  const [openFaqIndex, setOpenFaqIndex] = useState(0);
-  const [activeTimelineIndex, setActiveTimelineIndex] = useState(0);
+const DOMAIN_ICON_MAP = {
+  Code2,
+  Globe,
+  Layers,
+  BrainCircuit,
+  BarChart3,
+  Sparkles,
+  ShieldCheck,
+  Lock,
+  Smartphone,
+}
 
-  const categoryIcons = {
-    "software-development": <Code2 size={26} />,
-    "cloud-devops": <Cloud size={26} />,
-    "ai-data-intelligence": <BrainCircuit size={26} />,
-    "salesforce": <Layers size={26} />,
-    "design-experience": <Palette size={26} />,
-    "digital-marketing": <TrendingUp size={26} />
-  };
+// Explicit mosaic order so the 3-column grid packs cleanly with ZERO gaps:
+// Row 1: Generative AI (2) + Software Development (1) = 3
+// Row 2: Web Development (1) + Full Stack Development (2) = 3
+// Row 3: Machine Learning (2) + Data Science (1) = 3
+// Row 4: Software Testing (1) + Cybersecurity (1) + Android Development (1) = 3
+const MOSAIC_ORDER = [
+  'full-stack-development',
+  'software-development',
+  'web-development',
+  'generative-ai',
+  'machine-learning',
+  'data-science',
+  'software-testing',
+  'cybersecurity',
+  'android-development',
+]
 
-  const activeTechGroup = techEcosystem.find(t => t.category === activeTechTab) || techEcosystem[0];
+const MOSAIC_HIGHLIGHTS = new Set([
+  'generative-ai',
+  'full-stack-development',
+  'machine-learning',
+])
 
+const DOMAIN_STYLES = {
+  'full-stack-development': {
+    surface:
+      'border-blue-500/40 bg-gradient-to-br from-navy-950 via-[#0a1d4d] to-[#004CE8] text-white shadow-xl shadow-blue-950/20',
+    iconBg: 'bg-white/15 text-blue-200 ring-1 ring-white/25',
+    badge: 'bg-white/15 text-blue-100 border-white/20',
+    badgeLabel: 'Featured Track',
+    title: 'text-white',
+    desc: 'text-blue-100/90',
+    tag: 'bg-white/12 text-blue-50',
+    meta: 'text-blue-200',
+    divider: 'border-white/15',
+    btn: 'cta-shine relative overflow-hidden bg-white text-navy-950 shadow-[0_0_20px_rgba(255,255,255,0.25)] ring-1 ring-white/60 hover:-translate-y-0.5 hover:bg-blue-50 hover:shadow-[0_0_26px_rgba(96,165,250,0.45)]',
+  },
+  'generative-ai': {
+    surface:
+      'border-blue-200 bg-gradient-to-br from-[#eef4ff] via-[#e2ecff] to-[#d4e4ff] text-navy-950 shadow-md shadow-blue-900/5 hover:border-brand-blue',
+    iconBg: 'bg-gradient-to-br from-[#004CE8] to-[#061029] text-white shadow-blue-600/25',
+    badge: 'bg-brand-blue text-white border-brand-blue',
+    badgeLabel: 'Featured · Trending',
+    title: 'text-navy-950',
+    desc: 'text-slate-700',
+    tag: 'bg-white/85 text-navy-900 ring-1 ring-blue-200/70',
+    meta: 'text-slate-600',
+    divider: 'border-blue-200/80',
+    btn: 'cta-shine relative overflow-hidden bg-gradient-to-r from-brand-blue to-blue-500 text-white shadow-lg shadow-blue-600/30 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-blue-600/40',
+  },
+  'machine-learning': {
+    surface:
+      'border-blue-900/30 bg-gradient-to-r from-[#061029] via-[#0d2252] to-[#11317a] text-white shadow-xl shadow-blue-950/20',
+    iconBg: 'bg-gradient-to-br from-[#1e6bff] to-[#60a5fa] text-white shadow-blue-500/35',
+    badge: 'bg-blue-500/25 text-blue-200 border-blue-400/35',
+    badgeLabel: 'Featured · AI Track',
+    title: 'text-white',
+    desc: 'text-slate-200',
+    tag: 'bg-white/10 text-blue-100',
+    meta: 'text-blue-200',
+    divider: 'border-white/15',
+    btn: 'cta-shine relative overflow-hidden bg-gradient-to-r from-brand-blue to-sky-500 text-white shadow-lg shadow-blue-500/35 ring-1 ring-white/20 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-blue-500/45',
+  },
+  'software-development': {
+    iconBg: 'bg-gradient-to-br from-[#004CE8] to-[#2563EB] text-white',
+    badge: 'bg-blue-50 text-brand-blue border-blue-100',
+  },
+  'web-development': {
+    iconBg: 'bg-gradient-to-br from-[#0284C7] to-[#38BDF8] text-white',
+    badge: 'bg-sky-50 text-sky-700 border-sky-100',
+  },
+  'data-science': {
+    iconBg: 'bg-gradient-to-br from-[#0F766E] to-[#2DD4BF] text-white',
+    badge: 'bg-teal-50 text-teal-700 border-teal-100',
+  },
+  'software-testing': {
+    iconBg: 'bg-gradient-to-br from-[#4338CA] to-[#818CF8] text-white',
+    badge: 'bg-indigo-50 text-indigo-700 border-indigo-100',
+  },
+  cybersecurity: {
+    iconBg: 'bg-gradient-to-br from-[#061029] to-[#1E3A8A] text-white',
+    badge: 'bg-slate-100 text-navy-900 border-slate-200',
+  },
+  'android-development': {
+    iconBg: 'bg-gradient-to-br from-[#059669] to-[#34D399] text-white',
+    badge: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+  },
+}
+
+const WHY_CHOOSE_CARDS = [
+  {
+    title: 'Practical Learning',
+    description: 'Work on real-world tasks and projects.',
+    icon: Code2,
+  },
+  {
+    title: 'Skill Development',
+    description: 'Build in-demand, industry-relevant skills.',
+    icon: Layers,
+  },
+  {
+    title: 'Flexible & Virtual',
+    description: 'Intern from anywhere, at your own pace.',
+    icon: Users,
+  },
+  {
+    title: 'Completion Certificate',
+    description: 'Get a verifiable internship certificate.',
+    icon: Award,
+  },
+]
+
+const STEP_ICONS = [Send, MailCheck, Laptop, Share2, Award]
+
+const ORDERED_INTERNSHIPS = MOSAIC_ORDER.map((id) =>
+  INTERNSHIPS.find((item) => item.id === id),
+).filter(Boolean)
+
+export default function HomePage({ onNavigate }) {
   return (
-    <div>
-      {/* =========================================================================
-          HERO SECTION
-          ========================================================================= */}
-      <section className="mft-hero" id="hero">
-        <HeroCanvas />
+    <div className="animate-page-enter bg-[#f8faff]">
+      {/* 1. Ultra-Wide Trendy Hero Banner */}
+      <section className="w-full px-3 pb-8 pt-4 sm:px-5 lg:px-6 lg:pt-5">
+        <div className="relative mx-auto w-full max-w-[1560px] overflow-hidden rounded-[2rem] border border-blue-100/90 bg-gradient-to-br from-[#f4f8ff] via-[#ecf3ff] to-[#dfebff] shadow-lg shadow-blue-950/5">
+          {/* Logo-inspired ambient dot-grid + infinity ribbon + soft blue orbs */}
+          <div className="bg-flow-grid pointer-events-none absolute inset-0 opacity-60" />
+          <HeroFlowBackdrop />
+          <div className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-brand-blue/15 blur-3xl" />
+          <div className="pointer-events-none absolute -right-16 top-10 h-96 w-96 rounded-full bg-blue-400/20 blur-3xl" />
 
-        <div className="mft-container mft-hero-content">
-          <div style={{ maxWidth: "880px" }}>
-            <div className="mft-badge">
-              <Sparkles size={14} />
-              <span>{companyOverview.tagline}</span>
-            </div>
-
-            <h1 className="mft-hero-headline">
-              Building <span style={{ color: "var(--mft-blue)" }}>Intelligent Digital Solutions</span> for a Smarter Future.
-            </h1>
-
-            <p className="mft-hero-subtext">
-              Metaflow Technologies delivers software, AI, cloud, data, design, and digital solutions that help businesses transform ideas into scalable digital products.
-            </p>
-
-            <div className="mft-hero-actions">
-              <button 
-                className="mft-btn mft-btn-primary" 
-                onClick={onOpenEnquiry}
-                id="hero-cta-start-project"
-              >
-                <Sparkles size={17} />
-                <span>Start a Project</span>
-                <ArrowRight size={17} />
-              </button>
-
-              <button 
-                className="mft-btn mft-btn-secondary"
-                onClick={() => navigate("services")}
-              >
-                <span>Explore Services</span>
-              </button>
-
-              <button 
-                className="mft-btn mft-btn-secondary"
-                onClick={() => navigate("products")}
-              >
-                <span>View Products</span>
-              </button>
-            </div>
-
-            {/* Live Stats */}
-            <div className="mft-hero-stats">
-              {companyOverview.metrics.map((stat, idx) => (
-                <div key={idx} className="mft-stat-item">
-                  <div className="mft-stat-value">{stat.value}</div>
-                  <div className="mft-stat-label">{stat.label}</div>
-                  <div style={{ fontSize: "0.75rem", color: "var(--mft-text-light)", marginTop: "2px" }}>
-                    {stat.detail}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          WHAT WE DO (Core Capabilities)
-          ========================================================================= */}
-      <section className="mft-section mft-bg-light" id="what-we-do">
-        <div className="mft-container">
-          <div className="mft-section-header">
-            <div className="mft-badge">Enterprise Capabilities</div>
-            <h2 className="mft-section-title">What We Do</h2>
-            <p className="mft-section-subtitle">
-              We empower startups and global enterprises with high-throughput engineering, modern cloud architecture, and artificial intelligence.
-            </p>
-          </div>
-
-          <div className="mft-grid-3">
-            {serviceCategories.map((svc) => (
-              <div key={svc.id} className="mft-card" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-                <div>
-                  <div className="mft-icon-box">
-                    {categoryIcons[svc.id]}
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
-                    <h3 style={{ fontSize: "1.35rem" }}>{svc.title}</h3>
-                    <span style={{ fontSize: "0.75rem", fontWeight: 700, padding: "2px 8px", borderRadius: "10px", background: "var(--mft-blue-subtle)", color: "var(--mft-blue)" }}>
-                      {svc.badge}
-                    </span>
-                  </div>
-                  <p style={{ fontSize: "0.9375rem", lineHeight: 1.6, marginBottom: "20px" }}>
-                    {svc.description}
-                  </p>
-
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "24px" }}>
-                    {svc.subServices.slice(0, 3).map((sub) => (
-                      <span 
-                        key={sub.id} 
-                        style={{ fontSize: "0.75rem", padding: "3px 8px", background: "var(--mft-bg-light)", borderRadius: "6px", color: "var(--mft-text-gray)", border: "1px solid var(--mft-border-light)" }}
-                      >
-                        {sub.title}
-                      </span>
-                    ))}
-                    <span style={{ fontSize: "0.75rem", color: "var(--mft-blue)", fontWeight: 600, alignSelf: "center" }}>
-                      +{svc.subServices.length - 3} more
-                    </span>
-                  </div>
-                </div>
-
-                <div>
-                  <button 
-                    className="mft-btn-link"
-                    onClick={() => navigate(`services/${svc.id}/${svc.subServices[0].id}`)}
-                  >
-                    <span>Explore {svc.shortTitle}</span>
-                    <ArrowRight size={15} />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          VISION SECTION (Deep Navy Enterprise Canvas)
-          ========================================================================= */}
-      <section className="mft-section mft-bg-navy" id="vision">
-        <div className="mft-container">
-          <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "50px", alignItems: "center" }}>
-            <div style={{ maxWidth: "800px", margin: "0 auto", textAlign: "center" }}>
-              <span className="mft-badge mft-badge-navy">
-                <ShieldCheck size={14} /> Long-Term Vision
-              </span>
-              <h2 style={{ fontSize: "2.75rem", color: "#FFFFFF", marginBottom: "20px" }}>
-                Architecting the Autonomous Digital Enterprise
-              </h2>
-              <p style={{ fontSize: "1.125rem", color: "rgba(255, 255, 255, 0.75)", lineHeight: 1.8, marginBottom: "32px" }}>
-                At Metaflow Technologies, our vision is to establish the world’s most cohesive project ecosystem — where pioneering businesses eliminate fragmented tech vendors and build unified, AI-driven, highly resilient digital products designed to outlast market volatility.
-              </p>
-            </div>
-
-            <div className="mft-grid-3">
-              <div className="mft-card mft-card-navy">
-                <div className="mft-icon-box mft-icon-box-navy">
-                  <Sparkles size={24} />
-                </div>
-                <h3 style={{ fontSize: "1.25rem", color: "#FFFFFF", marginBottom: "10px" }}>Innovation & AI Velocity</h3>
-                <p style={{ fontSize: "0.875rem", color: "rgba(255, 255, 255, 0.65)" }}>
-                  Translating breakthrough transformer models and autonomous agents into tangible enterprise revenue engines and automated operational workflows.
-                </p>
-              </div>
-
-              <div className="mft-card mft-card-navy">
-                <div className="mft-icon-box mft-icon-box-navy">
-                  <Cpu size={24} />
-                </div>
-                <h3 style={{ fontSize: "1.25rem", color: "#FFFFFF", marginBottom: "10px" }}>Scalable Digital Architecture</h3>
-                <p style={{ fontSize: "0.875rem", color: "rgba(255, 255, 255, 0.65)" }}>
-                  Engineering fault-tolerant, multi-region distributed cloud backbones capable of seamlessly absorbing massive transactional spikes.
-                </p>
-              </div>
-
-              <div className="mft-card mft-card-navy">
-                <div className="mft-icon-box mft-icon-box-navy">
-                  <TrendingUp size={24} />
-                </div>
-                <h3 style={{ fontSize: "1.25rem", color: "#FFFFFF", marginBottom: "10px" }}>Measurable Business Impact</h3>
-                <p style={{ fontSize: "0.875rem", color: "rgba(255, 255, 255, 0.65)" }}>
-                  Zero vanity metrics. Every system architecture, interface micro-interaction, and cloud configuration is measured against business ROI and margin expansion.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-
-      {/* =========================================================================
-          OUR JOURNEY (Modern Step-Based Milestone Grid - No Internal Scrollbars)
-          ========================================================================= */}
-      <section className="mft-section mft-bg-light" id="journey">
-        <div className="mft-container">
-          <div className="mft-section-header">
-            <div className="mft-badge">Ecosystem Evolution</div>
-            <h2 className="mft-section-title">Our Journey & Milestones</h2>
-            <p className="mft-section-subtitle">
-              From an ambitious architectural vision to a premier technology ecosystem delivering intelligent digital infrastructure.
-            </p>
-          </div>
-
-          <div className="mft-journey-grid">
-            {journeyTimeline.map((item, idx) => (
-              <div 
-                key={idx}
-                className={`mft-journey-step-card ${activeTimelineIndex === idx ? "active" : ""}`}
-                onClick={() => setActiveTimelineIndex(idx)}
-                style={{ cursor: "pointer" }}
-              >
-                <div>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
-                    <span className="mft-journey-badge">
-                      Phase 0{idx + 1} • {item.year}
-                    </span>
-                    <span style={{ fontSize: "0.75rem", fontWeight: 700, color: activeTimelineIndex === idx ? "var(--mft-blue)" : "var(--mft-text-gray)" }}>
-                      {item.stage}
-                    </span>
-                  </div>
-
-                  <h3 style={{ fontSize: "1.25rem", color: "var(--mft-navy)", marginBottom: "10px", lineHeight: 1.3 }}>
-                    {item.title}
-                  </h3>
-
-                  <p style={{ fontSize: "0.9375rem", color: "var(--mft-text-gray)", lineHeight: 1.6, margin: 0 }}>
-                    {item.description}
-                  </p>
-                </div>
-
-                <div style={{ marginTop: "18px", paddingTop: "14px", borderTop: "1px solid var(--mft-border-light)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: activeTimelineIndex === idx ? "var(--mft-blue)" : "var(--mft-text-gray)" }}>
-                    {activeTimelineIndex === idx ? "Active Milestone Focus" : "Click to Explore Focus"}
+          <div className="relative grid grid-cols-1 items-center gap-10 px-6 pb-8 pt-8 sm:px-10 sm:pt-10 lg:grid-cols-12 lg:gap-12 lg:px-16 lg:pb-0 lg:pt-14">
+            {/* Hero Copy */}
+            <div className="pb-2 lg:col-span-7 lg:pb-12">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-navy-900 shadow-xs ring-1 ring-blue-100">
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
                   </span>
-                  <div style={{ width: "8px", height: "8px", borderRadius: "50%", background: activeTimelineIndex === idx ? "var(--mft-blue)" : "var(--mft-border-light)" }} />
-                </div>
+                  2027 Cohort Open
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-blue/10 px-3.5 py-1.5 text-xs font-semibold text-brand-blue">
+                  <Rocket className="h-3.5 w-3.5" />
+                  Technology Internships for Students
+                </span>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      {/* =========================================================================
-          TECHNOLOGY ECOSYSTEM (Categorized Matrix)
-          ========================================================================= */}
-      <section className="mft-section" id="technologies">
-        <div className="mft-container">
-          <div className="mft-section-header">
-            <div className="mft-badge">Modern Tech Stack</div>
-            <h2 className="mft-section-title">Technology Ecosystem</h2>
-            <p className="mft-section-subtitle">
-              We leverage production-hardened, battle-tested technologies and frameworks to ensure zero vendor lock-in and high maintainability.
-            </p>
-          </div>
-
-          {/* Category Tabs */}
-          <div className="mft-tabs">
-            {techEcosystem.map((t) => (
-              <button
-                key={t.category}
-                className={`mft-tab-btn ${activeTechTab === t.category ? "active" : ""}`}
-                onClick={() => setActiveTechTab(t.category)}
-              >
-                {t.category}
-              </button>
-            ))}
-          </div>
-
-          {/* Active Tech Items Grid */}
-          <div className="mft-grid-3">
-            {activeTechGroup.items.map((item, idx) => (
-              <div key={idx} className="mft-card" style={{ padding: "24px" }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "10px" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <div style={{ width: "36px", height: "36px", borderRadius: "8px", background: "var(--mft-blue-subtle)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--mft-blue)" }}>
-                      <Server size={18} />
-                    </div>
-                    <h4 style={{ fontSize: "1.125rem", margin: 0 }}>{item.name}</h4>
-                  </div>
-                  <span style={{ fontSize: "0.6875rem", fontWeight: 700, padding: "2px 8px", borderRadius: "10px", background: "var(--mft-bg-light)", color: "var(--mft-text-gray)", border: "1px solid var(--mft-border-light)" }}>
-                    {item.level}
-                  </span>
-                </div>
-                <p style={{ fontSize: "0.875rem", color: "var(--mft-text-gray)", margin: 0 }}>
-                  {item.desc}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          INDUSTRIES / SECTORS
-          ========================================================================= */}
-      <section className="mft-section mft-bg-light" id="industries">
-        <div className="mft-container">
-          <div className="mft-section-header">
-            <div className="mft-badge">Domain Specialization</div>
-            <h2 className="mft-section-title">Industries & Sectors</h2>
-            <p className="mft-section-subtitle">
-              Tailored software and digital ecosystems engineered for specific regulatory, operational, and commercial demands.
-            </p>
-          </div>
-
-          <div className="mft-grid-4">
-            {industriesList.map((ind) => (
-              <div 
-                key={ind.id} 
-                className="mft-card" 
-                style={{ padding: "24px", cursor: "pointer" }}
-                onClick={() => navigate("services")}
-              >
-                <div className="mft-icon-box" style={{ width: "46px", height: "46px", marginBottom: "14px" }}>
-                  <Globe size={20} />
-                </div>
-                <h3 style={{ fontSize: "1.125rem", marginBottom: "8px" }}>{ind.name}</h3>
-                <p style={{ fontSize: "0.8125rem", color: "var(--mft-text-gray)", lineHeight: 1.5, marginBottom: "16px" }}>
-                  {ind.desc}
-                </p>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--mft-blue)", fontSize: "0.8125rem", fontWeight: 600 }}>
-                  <span>Explore Solutions</span>
-                  <ChevronRight size={14} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          WHY CHOOSE US (Enterprise Pillars)
-          ========================================================================= */}
-      <section className="mft-section" id="why-choose-us">
-        <div className="mft-container">
-          <div className="mft-section-header">
-            <div className="mft-badge">The Metaflow Difference</div>
-            <h2 className="mft-section-title">Why Metaflow Technologies?</h2>
-            <p className="mft-section-subtitle">
-              We eliminate the friction of coordinating multiple disparate vendors by delivering a unified, end-to-end technical partnership.
-            </p>
-          </div>
-
-          <div className="mft-grid-3">
-            {whyChooseMft.map((pillar, i) => (
-              <div key={i} className="mft-card">
-                <div className="mft-icon-box">
-                  <CheckCircle size={22} />
-                </div>
-                <h3 style={{ fontSize: "1.25rem", marginBottom: "10px" }}>
-                  {pillar.title}
-                </h3>
-                <p style={{ fontSize: "0.9375rem", lineHeight: 1.6 }}>
-                  {pillar.desc}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          LATEST INSIGHTS & BLOG
-          ========================================================================= */}
-      <section className="mft-section mft-bg-light" id="insights">
-        <div className="mft-container">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "48px", flexWrap: "wrap", gap: "20px" }}>
-            <div>
-              <div className="mft-badge">Engineering & Strategy</div>
-              <h2 className="mft-section-title" style={{ marginBottom: "8px" }}>Latest Insights</h2>
-              <p className="mft-section-subtitle" style={{ margin: 0 }}>
-                Deep dives, architectural blueprints, and emerging technology trends from our senior engineering fellows.
-              </p>
-            </div>
-            <button className="mft-btn mft-btn-secondary" onClick={() => navigate("services")}>
-              <span>View All Publications</span>
-              <ArrowRight size={15} />
-            </button>
-          </div>
-
-          <div className="mft-grid-2">
-            {latestInsights.map((insight) => (
-              <div key={insight.id} className="mft-card" style={{ padding: "0", overflow: "hidden", display: "flex", flexDirection: "column" }}>
-                <div style={{ height: "220px", overflow: "hidden", position: "relative" }}>
-                  <img 
-                    src={insight.image} 
-                    alt={insight.title}
-                    style={{ width: "100%", height: "100%", objectFit: "cover", transition: "transform 0.4s" }}
-                    onMouseEnter={(e) => e.currentTarget.style.transform = "scale(1.05)"}
-                    onMouseLeave={(e) => e.currentTarget.style.transform = "scale(1.0)"}
+              <h1 className="mt-6 font-display text-4xl font-extrabold leading-[1.06] tracking-tight text-navy-950 sm:text-5xl lg:text-[3.85rem]">
+                Kickstart Your
+                <br />
+                Tech Career with{' '}
+                <span className="relative inline-block bg-gradient-to-r from-brand-blue via-blue-500 to-navy-900 bg-clip-text text-transparent">
+                  MetaFlow
+                  <span
+                    className="absolute -bottom-1.5 left-0 right-0 h-1 rounded-full bg-gradient-to-r from-brand-blue to-blue-400 opacity-80"
+                    aria-hidden="true"
                   />
-                  <div style={{ position: "absolute", top: "16px", left: "16px", background: "rgba(1, 16, 47, 0.85)", backdropFilter: "blur(6px)", color: "var(--mft-cyan)", padding: "4px 12px", borderRadius: "var(--radius-pill)", fontSize: "0.75rem", fontWeight: 700 }}>
-                    {insight.category}
+                </span>
+              </h1>
+
+              <p className="mt-6 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
+                Gain real-world experience, work on hands-on tasks, and build industry-relevant
+                skills through our expert-designed virtual internship programs.
+              </p>
+
+              <div className="mt-7 flex flex-wrap items-center gap-3.5">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('internships')}
+                  className="inline-flex items-center gap-2 rounded-full bg-brand-blue px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/25 transition-all hover:bg-brand-blue-hover hover:-translate-y-0.5 cursor-pointer"
+                >
+                  Explore Internships
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('about')}
+                  className="inline-flex items-center gap-2 rounded-full border border-navy-900/15 bg-white/90 px-7 py-3.5 text-sm font-semibold text-navy-900 transition-all hover:border-brand-blue hover:text-brand-blue cursor-pointer"
+                >
+                  About Us
+                </button>
+              </div>
+
+              {/* Subtle bottom trust strip */}
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs font-semibold text-navy-900 sm:text-sm">
+                <span className="inline-flex items-center gap-1.5">
+                  <GraduationCap className="h-4 w-4 text-brand-blue" />
+                  Hands-on Learning
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Award className="h-4 w-4 text-brand-blue" />
+                  Industry Recognized
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Laptop className="h-4 w-4 text-brand-blue" />
+                  Virtual &amp; Flexible
+                </span>
+              </div>
+            </div>
+
+            {/* Hero Student Visual + 3 Animated Floating Cards */}
+            <div className="relative flex justify-center lg:col-span-5 lg:self-end">
+              <div className="relative">
+                {/* Glow ring behind photo */}
+                <div className="pointer-events-none absolute -inset-3 rounded-t-[3rem] rounded-b-[2rem] bg-gradient-to-tr from-brand-blue/30 via-blue-300/20 to-navy-900/20 blur-xl lg:rounded-b-none" />
+
+                <img
+                  src="/hero-student.jpg"
+                  alt="Student intern holding a laptop"
+                  className="relative z-10 h-[320px] w-full max-w-[400px] rounded-t-[2.5rem] rounded-b-[2rem] border-4 border-white/85 object-cover object-top shadow-2xl shadow-blue-950/15 sm:h-[390px] lg:h-[430px] lg:rounded-b-none lg:border-b-0"
+                />
+
+                {/* Floating Card 1: 9+ Internship Tracks */}
+                <div className="animate-float-card-a absolute right-0 top-10 z-20 rounded-2xl border border-white bg-white/95 p-3.5 shadow-lg shadow-blue-950/10 backdrop-blur-md sm:-right-4">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-blue to-blue-500 text-white shadow-sm">
+                    <Code2 className="h-4 w-4" />
+                  </div>
+                  <div className="mt-2 font-display text-lg font-extrabold leading-none text-navy-950">
+                    9+
+                  </div>
+                  <div className="mt-1 text-[11px] font-medium text-slate-600">
+                    Internship Tracks
                   </div>
                 </div>
 
-                <div style={{ padding: "28px", display: "flex", flexDirection: "column", flex: 1, justifyContent: "space-between" }}>
-                  <div>
-                    <div style={{ fontSize: "0.8125rem", color: "var(--mft-text-gray)", marginBottom: "8px" }}>
-                      {insight.date} • {insight.readTime}
+                {/* Floating Card 2: 5,000+ Student Interns */}
+                <div className="animate-float-card-b absolute bottom-14 left-0 z-20 rounded-2xl border border-white bg-white/95 p-3.5 shadow-lg shadow-blue-950/10 backdrop-blur-md sm:-left-6">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-ice text-brand-blue">
+                    <Users className="h-4 w-4" />
+                  </div>
+                  <div className="mt-2 font-display text-lg font-extrabold leading-none text-navy-950">
+                    5,000+
+                  </div>
+                  <div className="mt-1 text-[11px] font-medium text-slate-600">
+                    Student Interns
+                  </div>
+                </div>
+
+                {/* Floating Card 3: Certificate of Completion */}
+                <div className="animate-float-card-c absolute bottom-5 right-0 z-20 rounded-2xl border border-white/20 bg-navy-950 p-3.5 text-white shadow-xl shadow-navy-950/25 sm:-right-4">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-blue text-white">
+                    <Award className="h-4 w-4" />
+                  </div>
+                  <div className="mt-2 font-display text-xs font-extrabold leading-tight">
+                    Certificate
+                  </div>
+                  <div className="text-[11px] font-medium text-blue-200">of Completion</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Explore Our Internship Opportunities — Mosaic Bento Grid */}
+      <section
+        id="internships-section"
+        className="mx-auto max-w-7xl scroll-mt-20 px-4 py-12 sm:px-6 lg:px-8 lg:py-16"
+      >
+          <div className="text-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-ice px-4 py-1.5 text-xs font-semibold text-brand-blue ring-1 ring-blue-100">
+              <FlowSparkle className="h-3.5 w-3.5" />
+              Internship Programs
+            </span>
+            <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-navy-950 sm:text-4xl">
+              Your Dream Tech Career Begins Today!
+            </h2>
+            <p className="mx-auto mt-2 max-w-xl text-sm text-slate-600 sm:text-base">
+              Dive into Generative AI, Full Stack Development &amp; Machine Learning — pick your
+              track and start building.
+            </p>
+          </div>
+
+          {/* Mosaic Grid */}
+          <div className="mt-9 grid grid-flow-dense grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {ORDERED_INTERNSHIPS.map((item) => {
+              const Icon = DOMAIN_ICON_MAP[item.icon] || Code2
+              const isHighlighted = MOSAIC_HIGHLIGHTS.has(item.id)
+              const s = DOMAIN_STYLES[item.id] || {}
+
+              return (
+                <article
+                  key={item.id}
+                  className={`group relative flex flex-col justify-between overflow-hidden rounded-3xl border p-6 transition-all duration-300 hover:-translate-y-1 sm:p-7 ${isHighlighted
+                    ? `lg:col-span-2 ${s.surface}`
+                    : 'border-slate-200/80 bg-white text-navy-950 shadow-xs hover:border-brand-blue/40 hover:shadow-xl hover:shadow-blue-900/10'
+                    }`}
+                >
+                  {/* Decorative mosaic grid dots on highlighted dark tiles */}
+                  {(item.id === 'full-stack-development' || item.id === 'machine-learning') &&
+                    isHighlighted && (
+                      <div className="bg-flow-grid-dark pointer-events-none absolute inset-0 opacity-30" />
+                    )}
+
+                  {/* Top bar: Icon + Badge */}
+                  <div className="relative flex items-start justify-between gap-3">
+                    <div
+                      className={`flex h-13 w-13 items-center justify-center rounded-2xl shadow-lg transition-transform duration-300 group-hover:scale-110 ${s.iconBg}`}
+                    >
+                      <Icon className="h-6 w-6" />
                     </div>
-                    <h3 style={{ fontSize: "1.3rem", color: "var(--mft-navy)", marginBottom: "12px", lineHeight: 1.35 }}>
-                      {insight.title}
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold ${s.badge}`}
+                    >
+                      {isHighlighted && <FlowSparkle className="h-3 w-3" />}
+                      {isHighlighted && s.badgeLabel ? s.badgeLabel : item.category}
+                    </span>
+                  </div>
+
+                  {/* Title & Description */}
+                  <div className={`relative mt-5 ${isHighlighted ? 'max-w-xl' : ''}`}>
+                    <h3
+                      className={`font-display font-extrabold tracking-tight ${isHighlighted
+                        ? `text-2xl sm:text-3xl ${s.title}`
+                        : 'text-xl text-navy-950 group-hover:text-brand-blue transition-colors'
+                        }`}
+                    >
+                      {item.title}
                     </h3>
-                    <p style={{ fontSize: "0.9375rem", color: "var(--mft-text-gray)", lineHeight: 1.6, marginBottom: "20px" }}>
-                      {insight.excerpt}
+                    <p
+                      className={`mt-2 leading-relaxed ${isHighlighted ? `text-sm sm:text-[15px] ${s.desc}` : 'text-sm text-slate-600'
+                        }`}
+                    >
+                      {item.description}
                     </p>
                   </div>
 
-                  <button 
-                    className="mft-btn-link"
-                    onClick={onOpenEnquiry}
+                  {/* Highlights / tags */}
+                  <div className="relative mt-4 flex flex-wrap gap-2">
+                    {item.highlights.map((tag) => (
+                      <span
+                        key={tag}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-medium ${isHighlighted && s.tag
+                          ? s.tag
+                          : 'bg-brand-ice text-brand-blue'
+                          }`}
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+
+                  {/* Bottom Meta + Apply Now CTA Button */}
+                  <div
+                    className={`relative mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-4 ${isHighlighted && s.divider ? s.divider : 'border-slate-100'
+                      }`}
                   >
-                    <span>Request Full Whitepaper</span>
-                    <ArrowRight size={14} />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+                    <span
+                      className={`text-xs font-semibold ${isHighlighted && s.meta ? s.meta : 'text-slate-500'
+                        }`}
+                    >
+                      {item.duration} · {item.mode}
+                    </span>
 
-      {/* =========================================================================
-          FAQ ACCORDION
-          ========================================================================= */}
-      <section className="mft-section" id="faq">
-        <div className="mft-container" style={{ maxWidth: "900px" }}>
-          <div className="mft-section-header">
-            <div className="mft-badge">Got Questions?</div>
-            <h2 className="mft-section-title">Frequently Asked Questions</h2>
-            <p className="mft-section-subtitle">
-              Clear answers to how we engage, architect, and deliver transformative software ecosystems.
+                    <a
+                      href={SITE_CONFIG.googleFormUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`inline-flex items-center justify-center rounded-full px-6 py-2.5 text-xs font-extrabold tracking-wide transition-all duration-200 active:scale-[0.97] ${isHighlighted && s.btn
+                        ? s.btn
+                        : 'bg-gradient-to-r from-navy-950 via-[#0a1d4d] to-brand-blue text-white shadow-md shadow-blue-900/15 hover:-translate-y-0.5 hover:from-brand-blue hover:to-blue-500 hover:shadow-lg hover:shadow-blue-600/30'
+                        }`}
+                    >
+                      Apply Now
+                    </a>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        </section>
+
+        {/* 3. Why Choose MetaFlow? — Catchy Full-Width Horizontal Dark Navy Band */}
+        <section
+          id="why-choose-section"
+          className="mx-auto max-w-7xl scroll-mt-20 px-4 py-6 sm:px-6 lg:px-8"
+        >
+          <div className="relative overflow-hidden rounded-[2rem] bg-navy-950 px-6 py-12 text-white shadow-xl shadow-blue-950/15 sm:px-10 sm:py-14">
+            <div className="bg-flow-grid-dark pointer-events-none absolute inset-0 opacity-35" />
+            <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand-blue/25 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-blue-500/15 blur-3xl" />
+
+            <div className="relative">
+              <div className="text-center">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-400/30 bg-blue-500/15 px-4 py-1 text-xs font-semibold text-blue-200">
+                  <FlowSparkle className="h-3.5 w-3.5 text-blue-300" />
+                  The MetaFlow Advantage
+                </span>
+                <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                  Why Choose MetaFlow?
+                </h2>
+              </div>
+
+              <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {WHY_CHOOSE_CARDS.map((item) => {
+                  const Icon = item.icon
+                  return (
+                    <div
+                      key={item.title}
+                      className="group relative flex flex-col items-center rounded-2xl border border-white/10 bg-white/5 p-6 text-center backdrop-blur-xs transition-all duration-200 hover:-translate-y-1 hover:border-blue-400/40 hover:bg-white/10"
+                    >
+                      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-blue to-blue-400 text-white shadow-lg shadow-blue-600/30 transition-transform duration-200 group-hover:scale-110">
+                        <Icon className="h-7 w-7" />
+                      </div>
+                      <h3 className="mt-5 font-display text-lg font-bold text-white">
+                        {item.title}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                        {item.description}
+                      </p>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 4. How It Works? — Sleek 5-Step Connected Journey */}
+        <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+          <div className="text-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-ice px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-blue ring-1 ring-blue-100">
+              <FlowSparkle className="h-3.5 w-3.5" />
+              Simple 5-Step Journey
+            </span>
+            <h2 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-navy-950 sm:text-4xl lg:text-5xl">
+              How It{' '}
+              <span className="relative inline-block">
+                Works?
+                <span
+                  className="absolute -bottom-1 left-0 right-0 h-1 rounded-full bg-gradient-to-r from-brand-blue to-blue-400"
+                  aria-hidden="true"
+                />
+              </span>
+            </h2>
+            <p className="mx-auto mt-4 max-w-2xl text-sm text-slate-600 sm:text-base">
+              Your streamlined path from ambition to verified tech credentials.
             </p>
           </div>
 
-          <div>
-            {homepageFaqs.map((faq, idx) => (
-              <div 
-                key={idx} 
-                className={`mft-accordion ${openFaqIndex === idx ? "active" : ""}`}
-              >
-                <button 
-                  className="mft-accordion-trigger"
-                  onClick={() => setOpenFaqIndex(openFaqIndex === idx ? -1 : idx)}
-                >
-                  <span>{faq.q}</span>
-                  {openFaqIndex === idx ? <Minus size={20} color="var(--mft-blue)" /> : <Plus size={20} />}
-                </button>
-                {openFaqIndex === idx && (
-                  <div className="mft-accordion-content">
-                    {faq.a}
+          <div className="relative mt-12">
+            {/* Horizontal connecting line with traveling electric spark (desktop) */}
+            <div
+              className="pointer-events-none absolute left-[8%] right-[8%] top-1/2 hidden h-0.5 -translate-y-1/2 overflow-visible bg-gradient-to-r from-blue-100 via-blue-300 to-brand-blue lg:block"
+              aria-hidden="true"
+            >
+              {/* Glowing spark streak */}
+              <span className="animate-spark-travel absolute top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center">
+                <span className="h-0.5 w-16 bg-gradient-to-r from-transparent via-sky-400 to-white blur-[1px]" />
+                <span className="relative flex h-3 w-3 items-center justify-center">
+                  <span className="absolute h-5 w-5 rounded-full bg-brand-blue/45 blur-sm" />
+                  <span className="relative h-2.5 w-2.5 rounded-full bg-white shadow-[0_0_12px_4px_rgba(0,76,232,0.85)]" />
+                </span>
+              </span>
+            </div>
+
+            <div className="relative grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5 lg:gap-4">
+              {HOW_IT_WORKS_STEPS.map((item, idx) => {
+                const Icon = STEP_ICONS[idx] || Award
+                const isFinal = idx === HOW_IT_WORKS_STEPS.length - 1
+                return (
+                  <div key={item.step} className="relative flex">
+                    <div
+                      className={`group relative flex w-full flex-col items-center justify-between rounded-2xl border p-6 text-center transition-all duration-300 hover:-translate-y-1.5 ${isFinal
+                        ? 'border-blue-500 bg-gradient-to-br from-[#004CE8] via-[#1b69ff] to-[#003ec2] text-white shadow-xl shadow-blue-600/30'
+                        : 'border-slate-200/90 bg-white text-navy-950 shadow-xs hover:border-brand-blue/40 hover:shadow-xl hover:shadow-blue-900/10'
+                        }`}
+                    >
+                      {/* Faint large step numeral top-right */}
+                      <span
+                        className={`absolute right-4 top-3.5 font-display text-2xl font-extrabold leading-none ${isFinal ? 'text-white/90' : 'text-slate-200 group-hover:text-blue-200'
+                          }`}
+                      >
+                        {item.step}
+                      </span>
+
+                      {/* Icon ring */}
+                      <div className="mt-2 flex flex-col items-center">
+                        <div
+                          className={`flex h-13 w-13 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-110 ${isFinal
+                            ? 'bg-white/20 text-white ring-1 ring-white/30'
+                            : 'bg-brand-ice text-brand-blue ring-1 ring-blue-100'
+                            }`}
+                        >
+                          <Icon className="h-6 w-6" />
+                        </div>
+
+                        <h3
+                          className={`mt-5 font-display text-base font-extrabold ${isFinal ? 'text-white' : 'text-navy-950'
+                            }`}
+                        >
+                          {item.title}
+                        </h3>
+
+                        <p
+                          className={`mt-2 text-xs leading-relaxed ${isFinal ? 'text-blue-100' : 'text-slate-600'
+                            }`}
+                        >
+                          {item.description}
+                        </p>
+                      </div>
+
+                      {/* Bottom pill badge */}
+                      <span
+                        className={`mt-5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${isFinal
+                          ? 'bg-white/20 text-white ring-1 ring-white/25'
+                          : 'bg-brand-ice text-brand-blue ring-1 ring-blue-100/80'
+                          }`}
+                      >
+                        <Icon className="h-3 w-3" />
+                        {item.badge}
+                      </span>
+                    </div>
+
+                    {/* Connector dot between cards (desktop) */}
+                    {!isFinal && (
+                      <span
+                        className="animate-dot-pulse pointer-events-none absolute -right-2.5 top-1/2 z-20 hidden h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-brand-blue lg:block"
+                        style={{ animationDelay: `${idx * 0.45}s` }}
+                        aria-hidden="true"
+                      />
+                    )}
                   </div>
-                )}
-              </div>
-            ))}
+                )
+              })}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* =========================================================================
-          BRANCH LOCATIONS & CONTACT HUBS
-          ========================================================================= */}
-      <section className="mft-section mft-bg-light" id="location">
-        <div className="mft-container">
-          <div className="mft-section-header">
-            <div className="mft-badge">Office Locations & Hubs</div>
-            <h2 className="mft-section-title">Where to Find Us</h2>
-            <p className="mft-section-subtitle">
-              Metaflow Technologies operates from our primary engineering headquarters in Hyderabad and onboarding branch in Vijayawada.
-            </p>
-          </div>
+        {/* 5. Ready to Start Your Internship? — Dark Navy to Electric Blue Banner */}
+        <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+          <div className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-r from-[#040b1d] via-[#071947] to-[#004CE8] px-7 py-10 text-white shadow-2xl shadow-blue-950/20 sm:px-12 sm:py-12">
+            <div className="bg-flow-grid-dark pointer-events-none absolute inset-0 opacity-35" />
+            <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-blue-400/25 blur-3xl" />
 
-          <div className="mft-grid-3">
-            {/* Hyderabad Primary Branch */}
-            <div className="mft-card" style={{ padding: "32px", display: "flex", flexDirection: "column", justifyContent: "space-between", borderTop: "4px solid var(--mft-blue)" }}>
+            <div className="relative flex flex-col items-center justify-between gap-7 text-center md:flex-row md:text-left">
               <div>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
-                  <div style={{ width: "42px", height: "42px", borderRadius: "10px", background: "var(--mft-blue-subtle)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--mft-blue)" }}>
-                    <MapPin size={22} />
-                  </div>
-                  <span style={{ fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", fontSize: "0.75rem", background: "var(--mft-blue-subtle)", padding: "4px 10px", borderRadius: "var(--radius-pill)", color: "var(--mft-blue)" }}>
-                    Primary Branch
-                  </span>
-                </div>
-
-                <h3 style={{ fontSize: "1.35rem", color: "var(--mft-navy)", marginBottom: "12px" }}>
-                  Hyderabad (Primary Branch)
-                </h3>
-
-                <p style={{ fontSize: "0.9375rem", color: "var(--mft-text-body)", lineHeight: 1.6, marginBottom: "16px" }}>
-                  #301, Ridge Towers, Surya Nagar, Quthbullapur, Hyderabad-500037
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-blue-100 backdrop-blur-xs">
+                  <Rocket className="h-3.5 w-3.5 text-blue-300" />
+                  Cohort Now Open
+                </span>
+                <h2 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl lg:text-4xl">
+                  Your Journey Starts With One Step.
+                </h2>
+                <p className="mt-2 max-w-xl text-sm text-blue-100/90 sm:text-base">
+                  Take your first step towards practical experience. Explore technology, work on
+                  projects, and build skills with MetaFlow.
                 </p>
               </div>
 
-              <div style={{ borderTop: "1px solid var(--mft-border-light)", paddingTop: "14px", marginTop: "12px" }}>
-                <div style={{ fontSize: "0.8125rem", color: "var(--mft-text-gray)", display: "flex", alignItems: "center", gap: "6px" }}>
-                  <Clock size={14} />
-                  <span>Mon - Sat: 09:30 AM - 07:00 PM IST</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Vijayawada Onboarding Branch */}
-            <div className="mft-card" style={{ padding: "32px", display: "flex", flexDirection: "column", justifyContent: "space-between", borderTop: "4px solid var(--mft-cyan)" }}>
-              <div>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
-                  <div style={{ width: "42px", height: "42px", borderRadius: "10px", background: "rgba(0, 210, 255, 0.12)", display: "flex", alignItems: "center", justifyContent: "center", color: "#0891B2" }}>
-                    <MapPin size={22} />
-                  </div>
-                  <span style={{ fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", fontSize: "0.75rem", background: "rgba(0, 210, 255, 0.15)", padding: "4px 10px", borderRadius: "var(--radius-pill)", color: "#0E7490" }}>
-                    Onboarding Branch
-                  </span>
-                </div>
-
-                <h3 style={{ fontSize: "1.35rem", color: "var(--mft-navy)", marginBottom: "12px" }}>
-                  Vijayawada (Onboarding Branch)
-                </h3>
-
-                <p style={{ fontSize: "0.9375rem", color: "var(--mft-text-body)", lineHeight: 1.6, marginBottom: "16px" }}>
-                  New Sanath Nagar, Vijayawada-520007
-                </p>
-              </div>
-
-              <div style={{ borderTop: "1px solid var(--mft-border-light)", paddingTop: "14px", marginTop: "12px" }}>
-                <div style={{ fontSize: "0.8125rem", color: "var(--mft-text-gray)", display: "flex", alignItems: "center", gap: "6px" }}>
-                  <Clock size={14} />
-                  <span>Mon - Sat: 09:30 AM - 06:30 PM IST</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Direct Communications & Support */}
-            <div className="mft-card" style={{ padding: "32px", display: "flex", flexDirection: "column", justifyContent: "space-between", borderTop: "4px solid #10B981" }}>
-              <div>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
-                  <div style={{ width: "42px", height: "42px", borderRadius: "10px", background: "rgba(16, 185, 129, 0.12)", display: "flex", alignItems: "center", justifyContent: "center", color: "#059669" }}>
-                    <Phone size={22} />
-                  </div>
-                  <span style={{ fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", fontSize: "0.75rem", background: "rgba(16, 185, 129, 0.12)", padding: "4px 10px", borderRadius: "var(--radius-pill)", color: "#047857" }}>
-                    Direct Support
-                  </span>
-                </div>
-
-                <h3 style={{ fontSize: "1.35rem", color: "var(--mft-navy)", marginBottom: "12px" }}>
-                  Connect with Us
-                </h3>
-
-                <div style={{ display: "flex", flexDirection: "column", gap: "10px", fontSize: "0.875rem" }}>
-                  <div>
-                    <span style={{ color: "var(--mft-text-gray)", display: "block", fontSize: "0.75rem" }}>Primary Contact Number</span>
-                    <a href="tel:7732080078" style={{ color: "var(--mft-blue)", fontWeight: 700, fontSize: "0.9375rem" }}>+91 7732080078</a> [Phone]
-                  </div>
-                  <div>
-                    <span style={{ color: "var(--mft-text-gray)", display: "block", fontSize: "0.75rem" }}>WhatsApp Only Number</span>
-                    <a href={companyOverview.contact.whatsappLink} target="_blank" rel="noopener noreferrer" style={{ color: "#059669", fontWeight: 700, fontSize: "0.9375rem" }}>+91 9318158444</a> [WhatsApp]
-                  </div>
-                  <div>
-                    <span style={{ color: "var(--mft-text-gray)", display: "block", fontSize: "0.75rem" }}>Official Email Address</span>
-                    <a href="mailto:info@metaflowtechnologies.in" style={{ color: "var(--mft-navy)", fontWeight: 600, fontSize: "0.9375rem" }}>info@metaflowtechnologies.in</a>
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ borderTop: "1px solid var(--mft-border-light)", paddingTop: "14px", marginTop: "16px" }}>
-                <a 
-                  href={companyOverview.contact.whatsappLink}
+              <div className="flex shrink-0 flex-col items-center">
+                <a
+                  href={SITE_CONFIG.googleFormUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mft-btn mft-btn-primary"
-                  style={{ width: "100%", justifyContent: "center", padding: "10px 16px", background: "linear-gradient(135deg, #25D366 0%, #128C7E 100%)", borderColor: "#25D366" }}
+                  className="cta-shine group relative inline-flex items-center gap-4 overflow-hidden rounded-full bg-white py-3.5 pl-9 pr-3.5 text-base font-extrabold tracking-tight text-navy-950 shadow-[0_0_32px_rgba(255,255,255,0.28)] ring-2 ring-white/60 transition-all duration-300 hover:-translate-y-1 hover:scale-[1.03] hover:shadow-[0_0_44px_rgba(96,165,250,0.55)] active:scale-[0.98] sm:py-4 sm:pl-11 sm:pr-4 sm:text-lg"
                 >
-                  <span>Chat on WhatsApp (9318158444)</span>
-                  <ArrowRight size={14} />
+                  <span className="relative z-10">Start Your Journey</span>
+                  <span className="relative z-10 flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-brand-blue to-blue-500 text-white shadow-md shadow-blue-600/35 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:rotate-12 sm:h-12 sm:w-12">
+                    <ArrowRight className="h-5 w-5" />
+                  </span>
                 </a>
               </div>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          FINAL CTA BANNER
-          ========================================================================= */}
-      <section className="mft-section mft-bg-navy" style={{ position: "relative", overflow: "hidden" }}>
-        <div style={{ position: "absolute", top: "-50%", right: "-10%", width: "500px", height: "500px", borderRadius: "50%", background: "radial-gradient(circle, rgba(0, 71, 239, 0.35) 0%, transparent 70%)", pointerEvents: "none" }} />
-        
-        <div className="mft-container" style={{ textAlign: "center", position: "relative", zIndex: 2 }}>
-          <span className="mft-badge mft-badge-navy">
-            <Sparkles size={14} /> Ready to Build?
-          </span>
-
-          <h2 style={{ fontSize: "3rem", color: "#FFFFFF", marginBottom: "18px" }}>
-            Have an Idea? Let's Build It.
-          </h2>
-
-          <p style={{ fontSize: "1.125rem", color: "rgba(255, 255, 255, 0.75)", maxWidth: "680px", margin: "0 auto 36px auto", lineHeight: 1.7 }}>
-            Collaborate with Metaflow Technologies to accelerate your product timeline, modernize legacy infrastructure, and lead your industry with intelligence.
-          </p>
-
-          <div style={{ display: "flex", justifyContent: "center", gap: "16px", flexWrap: "wrap" }}>
-            <button 
-              className="mft-btn mft-btn-primary" 
-              onClick={onOpenEnquiry}
-              id="final-cta-start-project"
-            >
-              <Sparkles size={17} />
-              <span>Start a Project</span>
-            </button>
-            <button 
-              className="mft-btn mft-btn-glass"
-              onClick={() => navigate("contact")}
-            >
-              <span>Contact Us</span>
-              <ArrowRight size={17} />
-            </button>
-          </div>
-        </div>
-      </section>
+        </section>
     </div>
-  );
+  )
 }

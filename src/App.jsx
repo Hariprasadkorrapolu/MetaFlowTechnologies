@@ -1,154 +1,148 @@
-// App.jsx - Main Application Container & Dynamic Router for Metaflow Technologies
-import React, { useState, useEffect } from "react";
-import Navbar from "./components/Navbar";
-import Footer from "./components/Footer";
-import EnquiryModal from "./components/EnquiryModal";
-import WhatsAppButton from "./components/WhatsAppButton";
+import { useState, useEffect, useCallback, useRef } from 'react'
+import Navbar from './components/Navbar'
+import Footer from './components/Footer'
+import HomePage from './pages/HomePage'
+import FaqsPage from './pages/FaqsPage'
+import ContactPage from './pages/ContactPage'
 
-// Pages
-import HomePage from "./pages/HomePage";
-import ServicesPage from "./pages/ServicesPage";
-import ServiceDetailPage from "./pages/ServiceDetailPage";
-import ProductsPage from "./pages/ProductsPage";
-import ProductDetailPage from "./pages/ProductDetailPage";
-import PortfolioPage from "./pages/PortfolioPage";
-import CaseStudyDetailPage from "./pages/CaseStudyDetailPage";
-import CareersPage from "./pages/CareersPage";
-import ContactPage from "./pages/ContactPage";
+const VALID_PAGES = new Set(['home', 'faqs', 'contact'])
+
+const HOME_ANCHORS = {
+  internships: 'internships-section',
+  about: 'why-choose-section',
+}
+
+const PAGE_TITLES = {
+  home: 'MetaFlow Technologies — Build Beyond Imagination.',
+  about: 'About Us | MetaFlow Technologies',
+  internships: 'Internships | MetaFlow Technologies',
+  faqs: 'FAQs | MetaFlow Technologies',
+  contact: 'Contact Us | MetaFlow Technologies',
+}
+
+function getRawHash() {
+  return window.location.hash.replace(/^#\/?/, '').trim().toLowerCase()
+}
+
+function getPageFromRaw(raw) {
+  if (raw in HOME_ANCHORS) return 'home'
+  return VALID_PAGES.has(raw) ? raw : 'home'
+}
+
+function getNavFromRaw(raw) {
+  if (raw in HOME_ANCHORS || VALID_PAGES.has(raw)) return raw
+  return 'home'
+}
+
+function scrollToElement(id) {
+  requestAnimationFrame(() => {
+    const el = document.getElementById(id)
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  })
+}
 
 export default function App() {
-  const [currentRoute, setCurrentRoute] = useState("home");
-  const [enquiryModalOpen, setEnquiryModalOpen] = useState(false);
-  const [preselectedService, setPreselectedService] = useState("");
+  const initialRaw = getRawHash()
+  const [activePage, setActivePage] = useState(() => getPageFromRaw(initialRaw))
+  const [activeNav, setActiveNav] = useState(() => getNavFromRaw(initialRaw))
+  const isManualScrollRef = useRef(false)
+  const manualScrollTimerRef = useRef(null)
 
-  // Sync route with browser hash / history
   useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash.replace(/^#\/?/, "");
-      if (hash) {
-        setCurrentRoute(hash);
+    const raw = getRawHash()
+    if (raw in HOME_ANCHORS) {
+      setTimeout(() => scrollToElement(HOME_ANCHORS[raw]), 60)
+    }
+
+    const onHashChange = () => {
+      const nextRaw = getRawHash()
+      setActiveNav(getNavFromRaw(nextRaw))
+      if (nextRaw in HOME_ANCHORS) {
+        setActivePage('home')
+        setTimeout(() => scrollToElement(HOME_ANCHORS[nextRaw]), 60)
+        return
+      }
+      setActivePage(getPageFromRaw(nextRaw))
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+
+  // Scroll-spy for Home page sections so the navbar underline follows as you scroll
+  useEffect(() => {
+    if (activePage !== 'home') return
+
+    const handleScrollSpy = () => {
+      if (isManualScrollRef.current) return
+
+      const internshipsEl = document.getElementById('internships-section')
+      const aboutEl = document.getElementById('why-choose-section')
+      const probeY = window.scrollY + 180
+
+      if (aboutEl && probeY >= aboutEl.offsetTop) {
+        setActiveNav((prev) => (prev === 'about' ? prev : 'about'))
+      } else if (internshipsEl && probeY >= internshipsEl.offsetTop) {
+        setActiveNav((prev) => (prev === 'internships' ? prev : 'internships'))
       } else {
-        setCurrentRoute("home");
-      }
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    };
-
-    if (window.location.hash) {
-      handleHashChange();
-    }
-
-    window.addEventListener("hashchange", handleHashChange);
-    return () => window.removeEventListener("hashchange", handleHashChange);
-  }, []);
-
-  const navigate = (route) => {
-    window.location.hash = `/${route}`;
-    setCurrentRoute(route);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const handleOpenEnquiry = (svcName) => {
-    if (typeof svcName === "string" && svcName.length > 0) {
-      setPreselectedService(svcName);
-    } else {
-      setPreselectedService("");
-    }
-    setEnquiryModalOpen(true);
-  };
-
-  // Route Resolver
-  const renderRoute = () => {
-    // 1. Service Detail: services/:categoryId/:serviceId
-    if (currentRoute.startsWith("services/")) {
-      const parts = currentRoute.split("/");
-      if (parts.length >= 3) {
-        return (
-          <ServiceDetailPage 
-            categoryId={parts[1]} 
-            serviceId={parts[2]} 
-            navigate={navigate} 
-            onOpenEnquiry={() => handleOpenEnquiry(parts[2].replace(/-/g, " "))} 
-          />
-        );
+        setActiveNav((prev) => (prev === 'home' ? prev : 'home'))
       }
     }
 
-    // 2. Product Detail: products/:categoryId/:productId
-    if (currentRoute.startsWith("products/")) {
-      const parts = currentRoute.split("/");
-      if (parts.length >= 3) {
-        return (
-          <ProductDetailPage 
-            categoryId={parts[1]} 
-            productId={parts[2]} 
-            navigate={navigate} 
-            onOpenEnquiry={() => handleOpenEnquiry(parts[2].replace(/-/g, " "))} 
-          />
-        );
-      }
-    }
+    window.addEventListener('scroll', handleScrollSpy, { passive: true })
+    return () => window.removeEventListener('scroll', handleScrollSpy)
+  }, [activePage])
 
-    // 3. Case Study Detail: portfolio/:slug
-    if (currentRoute.startsWith("portfolio/")) {
-      const parts = currentRoute.split("/");
-      if (parts.length >= 2) {
-        return (
-          <CaseStudyDetailPage 
-            slug={parts[1]} 
-            navigate={navigate} 
-            onOpenEnquiry={() => handleOpenEnquiry("Custom Enterprise Solution")} 
-          />
-        );
-      }
-    }
+  useEffect(() => {
+    document.title = PAGE_TITLES[activeNav] || PAGE_TITLES.home
+  }, [activeNav])
 
-    // Standard Top-Level Routes
-    switch (currentRoute) {
-      case "services":
-        return <ServicesPage navigate={navigate} onOpenEnquiry={() => handleOpenEnquiry()} />;
-      case "products":
-        return <ProductsPage navigate={navigate} onOpenEnquiry={() => handleOpenEnquiry()} />;
-      case "portfolio":
-        return <PortfolioPage navigate={navigate} onOpenEnquiry={() => handleOpenEnquiry()} />;
-      case "careers":
-        return <CareersPage navigate={navigate} />;
-      case "contact":
-        return <ContactPage navigate={navigate} />;
-      case "home":
+  const handleNavigate = useCallback((pageId) => {
+    if (pageId in HOME_ANCHORS) {
+      isManualScrollRef.current = true
+      clearTimeout(manualScrollTimerRef.current)
+      manualScrollTimerRef.current = setTimeout(() => {
+        isManualScrollRef.current = false
+      }, 750)
+
+      setActivePage('home')
+      setActiveNav(pageId)
+      window.location.hash = `#/${pageId}`
+      setTimeout(() => scrollToElement(HOME_ANCHORS[pageId]), 60)
+      return
+    }
+    const next = VALID_PAGES.has(pageId) ? pageId : 'home'
+    isManualScrollRef.current = true
+    clearTimeout(manualScrollTimerRef.current)
+    manualScrollTimerRef.current = setTimeout(() => {
+      isManualScrollRef.current = false
+    }, 650)
+
+    setActivePage(next)
+    setActiveNav(next)
+    window.location.hash = next === 'home' ? '' : `#/${next}`
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
+
+  const renderPage = () => {
+    switch (activePage) {
+      case 'faqs':
+        return <FaqsPage onNavigate={handleNavigate} />
+      case 'contact':
+        return <ContactPage onNavigate={handleNavigate} />
+      case 'home':
       default:
-        return <HomePage navigate={navigate} onOpenEnquiry={() => handleOpenEnquiry()} />;
+        return <HomePage onNavigate={handleNavigate} />
     }
-  };
+  }
 
   return (
-    <div className="mft-app">
-      {/* Global Fixed Navbar with Mega Menus */}
-      <Navbar 
-        currentRoute={currentRoute} 
-        navigate={navigate} 
-        onOpenEnquiry={() => handleOpenEnquiry()} 
-      />
-
-      {/* Main Dynamic View */}
-      <main id="main-content">
-        {renderRoute()}
-      </main>
-
-      {/* Comprehensive 5-Column Enterprise Footer */}
-      <Footer 
-        navigate={navigate} 
-        onOpenEnquiry={() => handleOpenEnquiry()} 
-      />
-
-      {/* Global Project Scoping & Estimation Modal */}
-      <EnquiryModal 
-        isOpen={enquiryModalOpen} 
-        onClose={() => setEnquiryModalOpen(false)} 
-        preselectedService={preselectedService} 
-      />
-
-      {/* Global Floating WhatsApp Click-to-Chat Button */}
-      <WhatsAppButton />
+    <div className="flex min-h-screen flex-col bg-white text-slate-ink">
+      <Navbar activePage={activeNav} onNavigate={handleNavigate} />
+      <main className="flex-1">{renderPage()}</main>
+      <Footer onNavigate={handleNavigate} />
     </div>
-  );
+  )
 }

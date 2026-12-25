@@ -1,525 +1,409 @@
-import React, { useState } from "react";
-import { 
-  Mail, Phone, MapPin, Clock, Send, Sparkles, CheckCircle2, 
-  ShieldCheck, Upload, Loader2, AlertCircle
-} from "lucide-react";
-import { LinkedinIcon, TwitterIcon, GithubIcon, YoutubeIcon, InstagramIcon } from "../components/SocialIcons";
-import confetti from "canvas-confetti";
-import { companyOverview } from "../data/companyData";
-import { submitToWeb3Forms } from "../utils/web3forms";
+import { useState } from 'react'
+import {
+  Mail,
+  MapPin,
+  Clock,
+  Send,
+  CheckCircle2,
+  AlertCircle,
+  Linkedin,
+  Instagram,
+} from 'lucide-react'
+import { SITE_CONFIG } from '../config/site'
+import { FlowSparkle } from '../components/BrandPattern'
 
-export default function ContactPage({ navigate }) {
-  const [submitted, setSubmitted] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [fileName, setFileName] = useState("");
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [submittedData, setSubmittedData] = useState(null);
-  const [formData, setFormData] = useState({
-    fullName: "",
-    email: "",
-    company: "",
-    phone: "",
-    subject: "New Enterprise Software Scoping",
-    service: "Software Development",
-    budget: "₹3,00,000 - ₹5,00,000",
-    message: ""
-  });
+const INITIAL_FORM = {
+  fullName: '',
+  mobile: '',
+  email: '',
+  message: '',
+}
 
-  const serviceOptions = [
-    "Software Development",
-    "Cloud & DevOps",
-    "AI & Data Intelligence",
-    "Salesforce Solutions",
-    "Design & Experience (UI/UX)",
-    "Digital Marketing Solutions",
-    "Turnkey Product Engine Customization",
-    "Other Enterprise Scoping"
-  ];
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-  const budgetOptions = [
-    "Under ₹1,00,000",
-    "₹1,00,000 - ₹3,00,000",
-    "₹3,00,000 - ₹5,00,000",
-    "₹5,00,000 - ₹10,00,000",
-    "₹10,00,000+"
-  ];
+export default function ContactPage() {
+  const [form, setForm] = useState(INITIAL_FORM)
+  const [errors, setErrors] = useState({})
+  const [status, setStatus] = useState({ type: 'idle', message: '' })
+  const [submitting, setSubmitting] = useState(false)
 
-  const handleFileChange = (e) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setSelectedFile(file);
-      setFileName(file.name);
+  const validate = () => {
+    const next = {}
+    if (!form.fullName.trim()) {
+      next.fullName = 'Please enter your full name.'
     }
-  };
+    if (!form.mobile.trim()) {
+      next.mobile = 'Please enter your mobile number.'
+    } else if (form.mobile.replace(/[^\d]/g, '').length < 7) {
+      next.mobile = 'Please enter a valid mobile number.'
+    }
+    if (!form.email.trim()) {
+      next.email = 'Please enter your email address.'
+    } else if (!EMAIL_REGEX.test(form.email.trim())) {
+      next.email = 'Please enter a valid email address.'
+    }
+    if (!form.message.trim()) {
+      next.message = 'Please enter your message.'
+    } else if (form.message.trim().length < 10) {
+      next.message = 'Message should be at least 10 characters long.'
+    }
+    return next
+  }
+
+  const handleChange = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }))
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: undefined }))
+    }
+  }
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    setErrorMessage("");
+    e.preventDefault()
+    setStatus({ type: 'idle', message: '' })
 
-    // Submit to Web3Forms and route directly to hariprasadkorrapolu03@gmail.com
-    const result = await submitToWeb3Forms({
-      subject: `Metaflow Technologies – New Website Enquiry: ${formData.subject || formData.service}`,
-      fromName: formData.fullName || "MFT Website Visitor",
-      replyTo: formData.email,
-      fields: {
-        "Full Name": formData.fullName,
-        "Email Address": formData.email,
-        "Company Name": formData.company,
-        "Phone Number": formData.phone,
-        "Subject": formData.subject || "General Enterprise Enquiry",
-        "Primary Service": formData.service,
-        "Budget Range": formData.budget,
-        "Message": formData.message,
-      },
-      attachment: selectedFile,
-    });
-
-    setIsSubmitting(false);
-
-    if (result.success) {
-      setSubmittedData({ ...formData });
-      setSubmitted(true);
-
-      // Trigger celebration confetti
-      try {
-        confetti({
-          particleCount: 75,
-          spread: 70,
-          origin: { y: 0.6 }
-        });
-      } catch {
-        // confetti fallback
-      }
-
-      // Reset form after successful submission
-      setFormData({
-        fullName: "",
-        email: "",
-        company: "",
-        phone: "",
-        subject: "New Enterprise Software Scoping",
-        service: "Software Development",
-        budget: "₹3,00,000 - ₹5,00,000",
-        message: ""
-      });
-      setFileName("");
-      setSelectedFile(null);
-    } else {
-      setErrorMessage(result.message);
+    const validationErrors = validate()
+    setErrors(validationErrors)
+    if (Object.keys(validationErrors).length > 0) {
+      setStatus({
+        type: 'error',
+        message: 'Please fix the highlighted fields before sending your message.',
+      })
+      return
     }
-  };
+
+    setSubmitting(true)
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 10000)
+
+    try {
+      if (SITE_CONFIG.contactFormEndpoint) {
+        const payload = new FormData()
+        payload.append('name', form.fullName.trim())
+        payload.append('mobile', form.mobile.trim())
+        payload.append('email', form.email.trim())
+        payload.append('message', form.message.trim())
+        payload.append('_replyto', form.email.trim())
+        payload.append(
+          '_subject',
+          `New Enquiry from ${form.fullName.trim()} — MetaFlow Technologies`,
+        )
+        payload.append('_template', 'table')
+        payload.append('_captcha', 'false')
+
+        const res = await fetch(SITE_CONFIG.contactFormEndpoint, {
+          method: 'POST',
+          headers: { Accept: 'application/json' },
+          body: payload,
+          signal: controller.signal,
+        })
+        const data = await res.json().catch(() => null)
+        if (!res.ok || (data && String(data.success).toLowerCase() === 'false')) {
+          throw new Error(data?.message || 'Unable to send message right now.')
+        }
+        setForm(INITIAL_FORM)
+        setStatus({
+          type: 'success',
+          message:
+            data?.message?.toLowerCase().includes('activat')
+              ? `Almost done! A one-time activation email has been sent to ${SITE_CONFIG.contact.email}. Click "Activate Form" in that inbox to receive all submissions.`
+              : 'Thank you! Your message has been sent to MetaFlow Technologies. We will get back to you soon.',
+        })
+      } else {
+        const subject = encodeURIComponent(`Website Enquiry from ${form.fullName.trim()}`)
+        const body = encodeURIComponent(
+          `Name: ${form.fullName.trim()}\nMobile: ${form.mobile.trim()}\nEmail: ${form.email.trim()}\n\nMessage:\n${form.message.trim()}`,
+        )
+        const mailtoUrl = `mailto:${SITE_CONFIG.contact.email}?subject=${subject}&body=${body}`
+        setForm(INITIAL_FORM)
+        setStatus({
+          type: 'success',
+          message:
+            'Your enquiry has been validated! Click the button below to send it directly via your email app.',
+          mailtoUrl,
+        })
+      }
+    } catch (err) {
+      const subject = encodeURIComponent(`Website Enquiry from ${form.fullName.trim()}`)
+      const body = encodeURIComponent(
+        `Name: ${form.fullName.trim()}\nMobile: ${form.mobile.trim()}\nEmail: ${form.email.trim()}\n\nMessage:\n${form.message.trim()}`,
+      )
+      const mailtoUrl = `mailto:${SITE_CONFIG.contact.email}?subject=${subject}&body=${body}`
+      setStatus({
+        type: 'error',
+        message:
+          err?.name === 'AbortError'
+            ? `Request timed out. Please try again or email us directly at ${SITE_CONFIG.contact.email}.`
+            : `${err?.message || 'Something went wrong while sending your message.'} You can also send it directly via email below.`,
+        mailtoUrl,
+      })
+    } finally {
+      clearTimeout(timeoutId)
+      setSubmitting(false)
+    }
+  }
 
   return (
-    <div style={{ paddingTop: "var(--nav-height)" }}>
-      {/* Page Hero */}
-      <section className="mft-section mft-bg-navy" style={{ paddingBottom: "70px" }}>
-        <div className="mft-container" style={{ textAlign: "center" }}>
-          <div className="mft-breadcrumbs" style={{ justifyContent: "center", color: "rgba(255, 255, 255, 0.6)" }}>
-            <span style={{ cursor: "pointer" }} onClick={() => navigate("home")}>Home</span>
-            <span>/</span>
-            <span style={{ color: "var(--mft-cyan)" }}>Contact Us</span>
+    <div className="animate-page-enter">
+      {/* Header */}
+      <section className="relative overflow-hidden bg-gradient-to-b from-brand-ice to-white py-16 sm:py-20">
+        <div className="bg-flow-grid pointer-events-none absolute inset-0 opacity-50" />
+        <div className="relative mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white px-3.5 py-1 text-xs font-semibold text-brand-blue">
+            <FlowSparkle className="h-3.5 w-3.5" />
+            Contact Us
           </div>
-
-          <span className="mft-badge mft-badge-navy">
-            <Sparkles size={14} /> Start the Conversation
-          </span>
-
-          <h1 style={{ fontSize: "3.5rem", color: "#FFFFFF", marginBottom: "18px" }}>
-            Let’s Build Something Exceptional
+          <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight text-navy-900 sm:text-5xl">
+            Get in <span className="text-brand-blue">Touch</span>
           </h1>
-
-          <p style={{ fontSize: "1.2rem", color: "rgba(255, 255, 255, 0.75)", maxWidth: "720px", margin: "0 auto", lineHeight: 1.7 }}>
-            Connect with our engineering teams across Hyderabad and Vijayawada. We provide clear technical roadmaps, transparent pricing, and rapid sprint execution.
+          <p className="mx-auto mt-4 max-w-2xl text-base text-slate-600 sm:text-lg">
+            Have a question about our internships, certificates, or collaborations? Send us a
+            message and the {SITE_CONFIG.brandName} team will respond shortly.
           </p>
         </div>
       </section>
 
-      {/* Main Contact Section */}
-      <section className="mft-section mft-bg-light">
-        <div className="mft-container">
-          <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "40px" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1.3fr", gap: "40px" }}>
-              
-              {/* Left Column: Company Information */}
-              <div>
-                <div className="mft-card" style={{ padding: "36px", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-                  <div>
-                    <span className="mft-badge" style={{ marginBottom: "12px" }}>
-                      Direct Communications
-                    </span>
+      {/* Main Content */}
+      <section className="bg-white pb-20 pt-4">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            {/* Contact Info Panel */}
+            <div className="space-y-6 lg:col-span-5">
+              <div className="relative overflow-hidden rounded-3xl bg-navy-950 p-8 text-white shadow-xl shadow-blue-950/10">
+                <div className="bg-flow-grid-dark pointer-events-none absolute inset-0 opacity-35" />
+                <div className="relative">
+                  <h2 className="font-display text-2xl font-extrabold">Contact Information</h2>
+                  <p className="mt-2 text-sm text-slate-300">
+                    Connect with {SITE_CONFIG.brandName} through any of our official channels.
+                  </p>
 
-                    <div style={{ marginBottom: "20px" }}>
-                      <img 
-                        src="/logo-horizontal.png" 
-                        alt="Metaflow Technologies - The Complete Project Ecosystem" 
-                        style={{ height: "42px", width: "auto", display: "block" }} 
-                      />
+                  <div className="mt-7 space-y-5 text-sm">
+                    <div className="flex items-start gap-3.5">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-blue-300">
+                        <Mail className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                          Official Email
+                        </div>
+                        <a
+                          href={`mailto:${SITE_CONFIG.contact.email}`}
+                          className="mt-0.5 block font-medium text-white hover:text-blue-300 break-all"
+                        >
+                          {SITE_CONFIG.contact.email}
+                        </a>
+                      </div>
                     </div>
 
-                    <div style={{ display: "flex", flexDirection: "column", gap: "22px" }}>
-                      {/* Primary Branch: Hyderabad */}
-                      <div style={{ display: "flex", alignItems: "flex-start", gap: "14px", background: "var(--mft-bg-light)", padding: "16px", borderRadius: "var(--radius-md)", borderLeft: "4px solid var(--mft-blue)" }}>
-                        <div className="mft-icon-box" style={{ margin: 0, flexShrink: 0, width: "40px", height: "40px" }}>
-                          <MapPin size={18} />
+                    <div className="flex items-start gap-3.5">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-blue-300">
+                        <MapPin className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                          Location
                         </div>
-                        <div>
-                          <div style={{ fontSize: "0.75rem", fontWeight: 800, color: "var(--mft-blue)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                            Primary Branch
-                          </div>
-                          <div style={{ fontSize: "1rem", color: "var(--mft-navy)", fontWeight: 700 }}>
-                            Hyderabad (Primary Branch)
-                          </div>
-                          <div style={{ fontSize: "0.875rem", color: "var(--mft-text-gray)", marginTop: "2px", lineHeight: 1.4 }}>
-                            #301, Ridge Towers, Surya Nagar, Quthbullapur, Hyderabad-500037
-                          </div>
+                        <div className="mt-0.5 font-medium text-white">
+                          {SITE_CONFIG.contact.location}
                         </div>
                       </div>
+                    </div>
 
-                      {/* Onboarding Branch: Vijayawada */}
-                      <div style={{ display: "flex", alignItems: "flex-start", gap: "14px", background: "var(--mft-bg-light)", padding: "16px", borderRadius: "var(--radius-md)", borderLeft: "4px solid var(--mft-cyan)" }}>
-                        <div className="mft-icon-box" style={{ margin: 0, flexShrink: 0, width: "40px", height: "40px" }}>
-                          <MapPin size={18} />
-                        </div>
-                        <div>
-                          <div style={{ fontSize: "0.75rem", fontWeight: 800, color: "#0E7490", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                            Onboarding Branch
-                          </div>
-                          <div style={{ fontSize: "1rem", color: "var(--mft-navy)", fontWeight: 700 }}>
-                            Vijayawada (Onboarding Branch)
-                          </div>
-                          <div style={{ fontSize: "0.875rem", color: "var(--mft-text-gray)", marginTop: "2px", lineHeight: 1.4 }}>
-                            New Sanath Nagar, Vijayawada-520007
-                          </div>
-                        </div>
+                    <div className="flex items-start gap-3.5">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-blue-300">
+                        <Clock className="h-5 w-5" />
                       </div>
-
-                      {/* Primary Contact Number */}
-                      <div style={{ display: "flex", alignItems: "flex-start", gap: "14px" }}>
-                        <div className="mft-icon-box" style={{ margin: 0, flexShrink: 0, width: "40px", height: "40px" }}>
-                          <Phone size={18} />
+                      <div>
+                        <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                          Support Hours
                         </div>
-                        <div>
-                          <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--mft-text-gray)", textTransform: "uppercase" }}>Primary Contact Number</div>
-                          <div style={{ fontSize: "1rem", color: "var(--mft-navy)", fontWeight: 700 }}>
-                            <a href="tel:7732080078" style={{ color: "var(--mft-blue)" }}>+91 7732080078</a>
-                          </div>
-                          <div style={{ fontSize: "0.75rem", color: "var(--mft-text-gray)" }}>
-                            Direct Phone Line & Strategy Consultations
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* WhatsApp Only Number */}
-                      <div style={{ display: "flex", alignItems: "flex-start", gap: "14px" }}>
-                        <div style={{ width: "40px", height: "40px", borderRadius: "var(--radius-md)", background: "rgba(37, 211, 102, 0.12)", color: "#128C7E", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                          <span style={{ fontSize: "1.2rem" }}>💬</span>
-                        </div>
-                        <div>
-                          <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "#047857", textTransform: "uppercase" }}>WhatsApp Only Number</div>
-                          <div style={{ fontSize: "1rem", fontWeight: 700 }}>
-                            <a href={companyOverview.contact.whatsappLink} target="_blank" rel="noopener noreferrer" style={{ color: "#059669" }}>
-                              +91 9318158444 [WhatsApp Only]
-                            </a>
-                          </div>
-                          <div style={{ marginTop: "4px" }}>
-                            <a 
-                              href={companyOverview.contact.whatsappLink} 
-                              target="_blank" 
-                              rel="noopener noreferrer"
-                              className="mft-btn"
-                              style={{ padding: "4px 12px", fontSize: "0.75rem", background: "#25D366", color: "#FFFFFF", borderRadius: "6px", display: "inline-flex", gap: "4px" }}
-                            >
-                              <span>Click to Chat on WhatsApp</span>
-                            </a>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Email Address */}
-                      <div style={{ display: "flex", alignItems: "flex-start", gap: "14px" }}>
-                        <div className="mft-icon-box" style={{ margin: 0, flexShrink: 0, width: "40px", height: "40px" }}>
-                          <Mail size={18} />
-                        </div>
-                        <div>
-                          <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--mft-text-gray)", textTransform: "uppercase" }}>Official Email Address</div>
-                          <div style={{ fontSize: "1rem", color: "var(--mft-navy)", fontWeight: 700 }}>
-                            <a href="mailto:info@metaflowtechnologies.in" style={{ color: "var(--mft-navy)" }}>info@metaflowtechnologies.in</a>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Working Hours */}
-                      <div style={{ display: "flex", alignItems: "flex-start", gap: "14px" }}>
-                        <div className="mft-icon-box" style={{ margin: 0, flexShrink: 0, width: "40px", height: "40px" }}>
-                          <Clock size={18} />
-                        </div>
-                        <div>
-                          <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--mft-text-gray)", textTransform: "uppercase" }}>Working Hours</div>
-                          <div style={{ fontSize: "0.9375rem", color: "var(--mft-navy)", fontWeight: 600 }}>
-                            {companyOverview.contact.workingHours}
-                          </div>
+                        <div className="mt-0.5 font-medium text-white">
+                          {SITE_CONFIG.contact.hours}
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Social Handles */}
-                  <div style={{ paddingTop: "24px", borderTop: "1px solid var(--mft-border-light)", marginTop: "28px" }}>
-                    <div style={{ fontSize: "0.8125rem", fontWeight: 700, color: "var(--mft-text-gray)", textTransform: "uppercase", marginBottom: "12px" }}>
-                      Official Social Channels
+                  {/* Social Links */}
+                  <div className="mt-8 border-t border-white/10 pt-6">
+                    <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      Follow Us
                     </div>
-                    <div style={{ display: "flex", gap: "12px" }}>
-                      <a href="https://linkedin.com" target="_blank" rel="noreferrer" style={{ width: "40px", height: "40px", borderRadius: "10px", background: "var(--mft-bg-light)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--mft-navy)" }}>
-                        <LinkedinIcon size={18} />
+                    <div className="mt-3 flex items-center gap-3">
+                      <a
+                        href={SITE_CONFIG.socials.linkedin}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="LinkedIn"
+                        className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:border-brand-blue hover:bg-brand-blue"
+                      >
+                        <Linkedin className="h-4 w-4" />
+                        LinkedIn
                       </a>
-                      <a href="https://x.com" target="_blank" rel="noreferrer" style={{ width: "40px", height: "40px", borderRadius: "10px", background: "var(--mft-bg-light)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--mft-navy)" }}>
-                        <TwitterIcon size={18} />
-                      </a>
-                      <a href="https://github.com" target="_blank" rel="noreferrer" style={{ width: "40px", height: "40px", borderRadius: "10px", background: "var(--mft-bg-light)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--mft-navy)" }}>
-                        <GithubIcon size={18} />
-                      </a>
-                      <a href="https://youtube.com" target="_blank" rel="noreferrer" style={{ width: "40px", height: "40px", borderRadius: "10px", background: "var(--mft-bg-light)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--mft-navy)" }}>
-                        <YoutubeIcon size={18} />
-                      </a>
-                      <a href="https://instagram.com" target="_blank" rel="noreferrer" style={{ width: "40px", height: "40px", borderRadius: "10px", background: "var(--mft-bg-light)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--mft-navy)" }}>
-                        <InstagramIcon size={18} />
+                      <a
+                        href={SITE_CONFIG.socials.instagram}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Instagram"
+                        className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:border-brand-blue hover:bg-brand-blue"
+                      >
+                        <Instagram className="h-4 w-4" />
+                        Instagram
                       </a>
                     </div>
                   </div>
                 </div>
               </div>
+            </div>
 
-              {/* Right Column: Interactive Contact Form */}
-              <div>
-                <div className="mft-card mft-contact-form-card">
-                  {submitted ? (
-                    <div style={{ textAlign: "center", padding: "40px 10px" }}>
-                      <div style={{ width: "72px", height: "72px", borderRadius: "50%", background: "rgba(0, 71, 239, 0.1)", color: "var(--mft-blue)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px auto" }}>
-                        <CheckCircle2 size={40} />
-                      </div>
-                      <span className="mft-badge">Enquiry Submitted</span>
-                      <h3 style={{ fontSize: "1.85rem", color: "var(--mft-navy)", marginBottom: "12px" }}>
-                        Enquiry Received
-                      </h3>
-                      <p style={{ color: "var(--mft-text-gray)", lineHeight: 1.7, maxWidth: "540px", margin: "0 auto 24px auto", fontSize: "1.0625rem" }}>
-                        Thank you for contacting Metaflow Technologies. We have received your enquiry and our team will get back to you shortly.
-                      </p>
-                      
-                      {submittedData && (
-                        <div style={{ background: "var(--mft-bg-light)", borderRadius: "var(--radius-md)", padding: "20px", marginBottom: "20px", textAlign: "left" }}>
-                          <div style={{ fontWeight: 700, color: "var(--mft-navy)", marginBottom: "4px" }}>Enquiry Summary:</div>
-                          <div style={{ fontSize: "0.9375rem", color: "var(--mft-text-body)" }}>
-                            <strong>Service:</strong> {submittedData.service} • <strong>Budget:</strong> {submittedData.budget}
-                          </div>
-                          <div style={{ fontSize: "0.875rem", color: "var(--mft-text-gray)", marginTop: "4px" }}>
-                            Confirmation logged for <strong>{submittedData.email}</strong>.
-                          </div>
-                        </div>
-                      )}
+            {/* Contact Form */}
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-8 shadow-sm lg:col-span-7">
+              <h2 className="font-display text-2xl font-extrabold text-navy-900">
+                Send Us a Message
+              </h2>
+              <p className="mt-1.5 text-sm text-slate-600">
+                All fields marked with * are required.
+              </p>
 
-                      <div style={{ background: "rgba(0, 71, 239, 0.05)", border: "1px solid rgba(0, 71, 239, 0.15)", borderRadius: "var(--radius-md)", padding: "14px 18px", marginBottom: "28px", textAlign: "left", fontSize: "0.8125rem", color: "var(--mft-navy)" }}>
-                        <div><strong>Hyderabad (Primary Branch):</strong> #301, Ridge Towers, Surya Nagar, Quthbullapur, Hyderabad-500037</div>
-                        <div style={{ marginTop: "4px" }}><strong>Vijayawada (Onboarding Branch):</strong> New Sanath Nagar, Vijayawada-520007</div>
-                        <div style={{ marginTop: "6px", display: "flex", flexWrap: "wrap", gap: "12px" }}>
-                          <span><strong>Primary Phone:</strong> +91 7732080078</span>
-                          <span><strong>WhatsApp Only:</strong> +91 9318158444</span>
-                          <span><strong>Email:</strong> info@metaflowtechnologies.in</span>
-                        </div>
-                      </div>
-                      <button 
-                        className="mft-btn mft-btn-primary"
-                        onClick={() => {
-                          setSubmitted(false);
-                          setSubmittedData(null);
-                          setErrorMessage("");
-                        }}
-                      >
-                        Submit Another Enquiry
-                      </button>
-                    </div>
-                  ) : (
-                    <div>
-                      <h2 style={{ fontSize: "1.85rem", color: "var(--mft-navy)", marginBottom: "6px" }}>
-                        Send Project Enquiry
-                      </h2>
-                      <p style={{ fontSize: "0.9375rem", color: "var(--mft-text-gray)", marginBottom: "24px" }}>
-                        Fill out the details below and an MFT Systems Architect will contact you directly.
-                      </p>
-
-                      {errorMessage && (
-                        <div style={{ 
-                          display: "flex", 
-                          alignItems: "center", 
-                          gap: "10px", 
-                          background: "rgba(239, 68, 68, 0.08)", 
-                          border: "1px solid rgba(239, 68, 68, 0.25)", 
-                          color: "#DC2626", 
-                          padding: "12px 16px", 
-                          borderRadius: "var(--radius-md)", 
-                          marginBottom: "20px", 
-                          fontSize: "0.875rem" 
-                        }}>
-                          <AlertCircle size={18} style={{ flexShrink: 0 }} />
-                          <span>{errorMessage}</span>
-                        </div>
-                      )}
-
-                      <form onSubmit={handleSubmit}>
-                        <div className="mft-form-row">
-                          <div className="mft-form-group">
-                            <label className="mft-label">Full Name *</label>
-                            <input 
-                              type="text" 
-                              required 
-                              placeholder="Alex Mercer"
-                              className="mft-input"
-                              value={formData.fullName}
-                              onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                            />
-                          </div>
-                          <div className="mft-form-group">
-                            <label className="mft-label">Business Email *</label>
-                            <input 
-                              type="email" 
-                              required 
-                              placeholder="alex@enterprise.com"
-                              className="mft-input"
-                              value={formData.email}
-                              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                            />
-                          </div>
-                        </div>
-
-                        <div className="mft-form-row">
-                          <div className="mft-form-group">
-                            <label className="mft-label">Company Name *</label>
-                            <input 
-                              type="text" 
-                              required 
-                              placeholder="Acme Global Inc."
-                              className="mft-input"
-                              value={formData.company}
-                              onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                            />
-                          </div>
-                          <div className="mft-form-group">
-                            <label className="mft-label">Phone Number</label>
-                            <input 
-                              type="tel" 
-                              placeholder="+91 98765 43210"
-                              className="mft-input"
-                              value={formData.phone}
-                              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                            />
-                          </div>
-                        </div>
-
-                        <div className="mft-form-row">
-                          <div className="mft-form-group">
-                            <label className="mft-label">Primary Service *</label>
-                            <select 
-                              className="mft-select"
-                              value={formData.service}
-                              onChange={(e) => setFormData({ ...formData, service: e.target.value })}
-                            >
-                              {serviceOptions.map((opt) => (
-                                <option key={opt} value={opt}>{opt}</option>
-                              ))}
-                            </select>
-                          </div>
-                          <div className="mft-form-group">
-                            <label className="mft-label">Budget Range</label>
-                            <select 
-                              className="mft-select"
-                              value={formData.budget}
-                              onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
-                            >
-                              {budgetOptions.map((b) => (
-                                <option key={b} value={b}>{b}</option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-
-                        <div className="mft-form-group">
-                          <label className="mft-label">Subject</label>
-                          <input 
-                            type="text" 
-                            className="mft-input"
-                            value={formData.subject}
-                            onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                          />
-                        </div>
-
-                        <div className="mft-form-group">
-                          <label className="mft-label">Message / Project Requirements *</label>
-                          <textarea 
-                            required
-                            rows={4}
-                            placeholder="Provide details about your project goals, technical constraints, current systems, and desired launch timeline..."
-                            className="mft-textarea"
-                            value={formData.message}
-                            onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                          />
-                        </div>
-
-                        {/* Optional Attachment */}
-                        <div className="mft-form-group">
-                          <label className="mft-label">Attachment (Optional: RFP, Wireframe, or Spec Document)</label>
-                          <div style={{ border: "2px dashed var(--mft-border-light)", borderRadius: "var(--radius-md)", padding: "16px", textAlign: "center", background: "var(--mft-bg-light)", position: "relative", cursor: "pointer" }}>
-                            <input 
-                              type="file" 
-                              accept=".pdf,.doc,.docx,.png,.jpg,.zip"
-                              onChange={handleFileChange}
-                              style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer" }}
-                            />
-                            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
-                              <Upload size={16} style={{ color: "var(--mft-blue)" }} />
-                              <span style={{ fontSize: "0.875rem", color: "var(--mft-navy)", fontWeight: 600 }}>
-                                {fileName ? `Selected file: ${fileName}` : "Click to attach document or drag and drop"}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <button 
-                          type="submit" 
-                          disabled={isSubmitting}
-                          className="mft-btn mft-btn-primary" 
-                          style={{ 
-                            width: "100%", 
-                            justifyContent: "center", 
-                            padding: "14px", 
-                            fontSize: "1rem",
-                            opacity: isSubmitting ? 0.7 : 1,
-                            cursor: isSubmitting ? "not-allowed" : "pointer"
-                          }}
-                          id="submit-contact-enquiry"
-                        >
-                          {isSubmitting ? (
-                            <>
-                              <Loader2 size={18} style={{ animation: "spin 1s linear infinite" }} />
-                              <span>Submitting Enquiry...</span>
-                            </>
-                          ) : (
-                            <>
-                              <Send size={16} />
-                              <span>Send Enquiry</span>
-                            </>
-                          )}
-                        </button>
-                      </form>
-                    </div>
+              {/* Status Banner */}
+              {status.type === 'success' && (
+                <div className="mt-5 flex flex-col gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                    <span>{status.message}</span>
+                  </div>
+                  {status.mailtoUrl && (
+                    <a
+                      href={status.mailtoUrl}
+                      className="ml-7 inline-flex w-fit items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                    >
+                      <Mail className="h-3.5 w-3.5" />
+                      Open in Email App
+                    </a>
                   )}
                 </div>
-              </div>
+              )}
 
+              {status.type === 'error' && (
+                <div className="mt-5 flex flex-col gap-2 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+                    <span>{status.message}</span>
+                  </div>
+                  {status.mailtoUrl && (
+                    <a
+                      href={status.mailtoUrl}
+                      className="ml-7 inline-flex w-fit items-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-red-700"
+                    >
+                      <Mail className="h-3.5 w-3.5" />
+                      Send via Email App
+                    </a>
+                  )}
+                </div>
+              )}
+
+              <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="fullName"
+                      className="block text-sm font-semibold text-navy-900"
+                    >
+                      Full Name <span className="text-brand-blue">*</span>
+                    </label>
+                    <input
+                      id="fullName"
+                      type="text"
+                      value={form.fullName}
+                      onChange={(e) => handleChange('fullName', e.target.value)}
+                      placeholder="Your full name"
+                      className={`mt-1.5 w-full rounded-xl border px-4 py-3 text-sm text-navy-900 outline-none transition-all placeholder:text-slate-400 focus:ring-4 ${
+                        errors.fullName
+                          ? 'border-red-400 focus:border-red-500 focus:ring-red-100'
+                          : 'border-slate-200 focus:border-brand-blue focus:ring-blue-100'
+                      }`}
+                    />
+                    {errors.fullName && (
+                      <p className="mt-1 text-xs font-medium text-red-600">{errors.fullName}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="mobile" className="block text-sm font-semibold text-navy-900">
+                      Mobile Number <span className="text-brand-blue">*</span>
+                    </label>
+                    <input
+                      id="mobile"
+                      type="tel"
+                      value={form.mobile}
+                      onChange={(e) => handleChange('mobile', e.target.value)}
+                      placeholder="+91 98765 43210"
+                      className={`mt-1.5 w-full rounded-xl border px-4 py-3 text-sm text-navy-900 outline-none transition-all placeholder:text-slate-400 focus:ring-4 ${
+                        errors.mobile
+                          ? 'border-red-400 focus:border-red-500 focus:ring-red-100'
+                          : 'border-slate-200 focus:border-brand-blue focus:ring-blue-100'
+                      }`}
+                    />
+                    {errors.mobile && (
+                      <p className="mt-1 text-xs font-medium text-red-600">{errors.mobile}</p>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="email" className="block text-sm font-semibold text-navy-900">
+                    Email Address <span className="text-brand-blue">*</span>
+                  </label>
+                  <input
+                    id="email"
+                    type="email"
+                    value={form.email}
+                    onChange={(e) => handleChange('email', e.target.value)}
+                    placeholder="you@example.com"
+                    className={`mt-1.5 w-full rounded-xl border px-4 py-3 text-sm text-navy-900 outline-none transition-all placeholder:text-slate-400 focus:ring-4 ${
+                      errors.email
+                        ? 'border-red-400 focus:border-red-500 focus:ring-red-100'
+                        : 'border-slate-200 focus:border-brand-blue focus:ring-blue-100'
+                    }`}
+                  />
+                  {errors.email && (
+                    <p className="mt-1 text-xs font-medium text-red-600">{errors.email}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="message" className="block text-sm font-semibold text-navy-900">
+                    Message <span className="text-brand-blue">*</span>
+                  </label>
+                  <textarea
+                    id="message"
+                    rows={5}
+                    value={form.message}
+                    onChange={(e) => handleChange('message', e.target.value)}
+                    placeholder="Tell us how we can help you..."
+                    className={`mt-1.5 w-full resize-y rounded-xl border px-4 py-3 text-sm text-navy-900 outline-none transition-all placeholder:text-slate-400 focus:ring-4 ${
+                      errors.message
+                        ? 'border-red-400 focus:border-red-500 focus:ring-red-100'
+                        : 'border-slate-200 focus:border-brand-blue focus:ring-blue-100'
+                    }`}
+                  />
+                  {errors.message && (
+                    <p className="mt-1 text-xs font-medium text-red-600">{errors.message}</p>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-blue px-6 py-3.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-all hover:bg-brand-blue-hover active:scale-[0.99] disabled:opacity-60 sm:w-auto cursor-pointer"
+                >
+                  <Send className="h-4 w-4" />
+                  {submitting ? 'Sending...' : 'Send Message'}
+                </button>
+              </form>
             </div>
           </div>
         </div>
       </section>
     </div>
-  );
+  )
 }

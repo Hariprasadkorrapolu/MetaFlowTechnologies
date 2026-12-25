@@ -1,16 +1,29 @@
-# React + Vite
+# MetaFlow Technologies — Internship & Skill Development Platform
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+**Tagline:** The Complete Project Ecosystem  
+**Domain:** prakzo.online  
+**Stack:** React + Vite + Tailwind CSS v4 + Lucide Icons
 
-Currently, two official plugins are available:
+## Pages (5)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. **Home** — Hero with logo pattern, About preview, Internship highlights, Why Choose Us, 6-step How It Works, Final CTA.
+2. **About Us** — Company introduction, Vision, Mission, Core Focus Areas.
+3. **Internships** — All 9 domains (Software Development, Web Development, Full Stack Development, Machine Learning, Data Science, Generative AI, Software Testing, Cybersecurity, Android Development) redirecting to one common Google Form.
+4. **FAQs** — Expandable accordion with all 12 required questions.
+5. **Contact Us** — Validated contact form, official contact details, and social links.
 
-## React Compiler
+## Configuration
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Update `src/config/site.js` to plug in your:
+- `googleFormUrl` — Single common Google Form URL used by all Apply Now buttons.
+- `contactFormEndpoint` — Optional Formspree / Google Apps Script / server endpoint (leave empty for safe `mailto:` fallback).
+- `contact` — Official email, phone, location, and support hours.
+- `socials` — LinkedIn, Instagram, and GitHub links.
 
-## Expanding the Oxlint configuration
+## Development
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+```bash
+npm install
+npm run dev
+npm run build
+```
